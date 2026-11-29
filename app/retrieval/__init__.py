@@ -12,21 +12,30 @@ from app.retrieval.chunking_experiment import (
     run_chunking_experiment,
 )
 from app.retrieval.document_store import DocumentChunk, DocumentStore, SearchHit
-from app.retrieval.ingestion import IngestionPipeline, IngestResult
+from app.retrieval.ingestion import (
+    BoundedIngestionPipeline,
+    ConcurrentIngestResult,
+    IngestResult,
+    IngestSourceFailure,
+    IngestionPipeline,
+)
 from app.retrieval.memory import InMemoryDocumentStore, sample_corpus
 from app.retrieval.memory_vector import InMemoryVectorDocumentStore
 from app.retrieval.vector_store import EmbeddedChunk
 
 __all__ = [
+    "BoundedIngestionPipeline",
     "ChunkingConfig",
     "ChunkingExperimentReport",
     "ChunkingStrategy",
+    "ConcurrentIngestResult",
     "DocumentChunk",
     "DocumentStore",
     "EmbeddedChunk",
     "InMemoryDocumentStore",
     "InMemoryVectorDocumentStore",
     "IngestResult",
+    "IngestSourceFailure",
     "IngestionPipeline",
     "SearchHit",
     "SourceDocument",

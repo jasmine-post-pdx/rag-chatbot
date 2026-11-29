@@ -24,5 +24,6 @@ not called from `POST /v1/questions` yet.
 - Incomplete finish → one bounded re-request, then the same controlled failure.
 - Local validation / missing parsed payload → `validation` (or `unsupported`
   when the provider lacks schema-constrained parse).
-- Public HTTP responses still expose `answer: str` and empty `citations` until
-  retrieval grounding maps claims to citation excerpts.
+- Public HTTP responses expose `answer: str` and `citations` populated from
+  selected evidence after Step 8 ID validation (`validate_and_map_citations`).
+  Claims and `insufficient_evidence` remain internal to `AnswerV1`.

@@ -53,10 +53,12 @@ class QuestionProcessor(Protocol):
 
 
 class PlaceholderQuestionProcessor:
-    """Return the current placeholder answer until RAG adapters exist.
+    """Local-provider path: return a placeholder answer without a model call.
 
-    When a context budget is configured, fixed input is checked before the
-    placeholder result is returned so oversized requests fail closed.
+    Used when ``GENERATION_PROVIDER=local``. Does not retrieve documents or
+    populate citations. When a context budget is configured, fixed input is
+    checked before the placeholder result is returned so oversized requests
+    fail closed.
 
     :ivar _budget: Optional context-budget configuration."""
 

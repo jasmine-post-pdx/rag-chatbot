@@ -75,7 +75,8 @@ ingestion on this corpus. Revisit after expanding `data/raw` or running with
 
 ## Re-index instructions
 
-- **Changed source:** `IngestionPipeline` deletes by `source_id`, then upserts
+- **Changed source:** sync `IngestionPipeline` or async `BoundedIngestionPipeline`
+  deletes by `source_id`, then upserts
   new chunks for that source only.
 - **Strategy change:** set `CHUNKING_STRATEGY`, then re-ingest
   (`python -m scripts.ingest` or restart lifespan seed). Do not leave mixed

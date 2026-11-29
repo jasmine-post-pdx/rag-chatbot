@@ -7,7 +7,7 @@ shared question-job store through `app/dependencies/question_jobs.py`.
 ## Text preview
 
 ```text
-Client          Middleware       FastAPI route       SQLite store       SQLite database
+Client          Middleware       FastAPI route       SQLite store       Vector store
   |                |                 |                 |                |
   | GET /health    |                 |                 |                |
   |--------------->|                 |                 |                |
@@ -19,12 +19,10 @@ Client          Middleware       FastAPI route       SQLite store       SQLite d
   |                |                 |                 |                |
   | GET /ready     |                 |                 |                |
   |--------------->|---------------->|                 |                |
-  |                |                 | await to_thread(is_ready) |      |
+  |                |                 | await to_thread(job is_ready) |  |
   |                |                 |---------------->|                |
-  |                |                 |                 | SELECT question_id FROM question_jobs LIMIT 1
-  |                |                 |                 |--------------->|
-  |                |                 |                 |<---------------|
-  |                |                 |<----------------| True/False      |
+  |                |                 | await to_thread(vector is_ready)  |  (when exposed)
+  |                |                 |--------------------------------->|
   |                |                 |                 |                |
   |<---------------|<----------------| 200 ready or 503 unavailable      |
 ```
@@ -37,15 +35,16 @@ sequenceDiagram
     participant Dep as Job store dependency
     participant Store as SQLiteQuestionJobStore
     participant DB as SQLite database
+    participant Vec as VectorDocumentStore
 
-    Note over Client,DB: GET /health
+    Note over Client,Vec: GET /health
     Client->>MW: GET /health
     MW->>MW: Create/normalize x-request-id
     MW->>API: Forward request
     API-->>MW: 200 {status: ok}
     MW-->>Client: 200 + x-request-id
 
-    Note over Client,DB: GET /ready
+    Note over Client,Vec: GET /ready
     Client->>MW: GET /ready
     MW->>MW: Create/normalize x-request-id
     MW->>API: Forward request
@@ -55,14 +54,27 @@ sequenceDiagram
     Store->>DB: SELECT question_id FROM question_jobs LIMIT 1
     DB-->>Store: Row or empty result
 
-    alt SQLite query succeeds
-        Store-->>API: True
-        API-->>MW: 200 {status: ready}
-        MW-->>Client: 200 + x-request-id
-    else SQLite query raises an error
+    alt SQLite not ready
         Store-->>API: False
         API-->>MW: 503 Service unavailable
         MW-->>Client: 503 + x-request-id
+    else SQLite ready
+        Store-->>API: True
+        opt vector_store exposes is_ready (e.g. pgvector)
+            API->>Vec: await to_thread(is_ready)
+            alt Vector store not ready
+                Vec-->>API: False
+                API-->>MW: 503 Service unavailable
+                MW-->>Client: 503 + x-request-id
+            else Vector store ready
+                Vec-->>API: True
+                API-->>MW: 200 {status: ready}
+                MW-->>Client: 200 + x-request-id
+            end
+        else No vector readiness probe
+            API-->>MW: 200 {status: ready}
+            MW-->>Client: 200 + x-request-id
+        end
     end
 ```
 

@@ -82,9 +82,16 @@ sequenceDiagram
         else No reusable terminal job
             Note over WF,Store: Idempotency lookup already used to_thread; lock released
             WF->>Processor: await process(question ID, question, request ID)
-            opt OpenAI provider configured
-                Processor->>LLM: await generate(question)
-                LLM-->>Processor: Answer and model usage, or error
+            alt Local placeholder processor
+                Processor-->>WF: Placeholder result (empty citations)
+            else OpenAI + document store (GroundedQuestionProcessor)
+                Processor->>Processor: optional classify/filter, store search, budget
+                Processor->>LLM: await generate_structured(AnswerV1)
+                LLM-->>Processor: Parsed answer or error
+                Processor->>Processor: validate_and_map_citations (selected chunks)
+            else OpenAI without store (LLMQuestionProcessor)
+                Processor->>LLM: await generate_structured(AnswerV1)
+                LLM-->>Processor: Parsed answer or error
             end
 
             alt Processing succeeds
@@ -168,14 +175,17 @@ sequenceDiagram
     end
 ```
 
-The configured local processor returns a placeholder; the OpenAI processor
-uses the Responses API. Neither performs retrieval: citations are empty and
-retrieval counts are zero. No pending state or in-flight idempotency claim is
-stored by this workflow. Simultaneous requests with the same new key may both
-process; the first saved terminal job wins. A race can return the other
-request's completed result as `200`, raise `409` when the fingerprints differ,
-surface an incomplete-key `500`, or replay a prior failure as a generic `500`
-with `x-question-id`.
+The local processor returns a placeholder with empty citations. With
+`GENERATION_PROVIDER=openai` and a document store, the factory builds
+`GroundedQuestionProcessor`: retrieve → budget → structured `AnswerV1` →
+validate citation IDs against selected chunks, then map public `citations`.
+OpenAI without a store still uses structured generation but skips retrieval.
+No pending state or in-flight idempotency claim is stored; submission awaits
+generation in-process (no durable worker). Simultaneous requests with the same
+new key may both process; the first saved terminal job wins. A race can return
+the other request's completed result as `200`, raise `409` when the fingerprints
+differ, surface an incomplete-key `500`, or replay a prior failure as a generic
+`500` with `x-question-id`.
 
 Response summary:
 

@@ -27,8 +27,8 @@ the API event loop, and CLI ingest stays in a separate process from questions.
 - Whether pgvector should grow a native async driver instead of `to_thread`
 
 **Next**
-Phase One wrap-up (architecture/docs already largely present); durable question
-workers only if latency demands them.
+Durable question workers only if latency demands them; otherwise focus on
+evals / retrieval quality.
 
 See also `docs/decisions/bounded-ingestion.md`.
 
@@ -56,6 +56,7 @@ groundedness proof.
 
 **Next**
 Step 9 bounded async I/O and concurrent ingestion.
+(Completed later; see the 2026-11-27 entry.)
 
 See also `docs/decisions/grounded-answers.md`.
 

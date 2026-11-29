@@ -71,7 +71,5 @@ VECTOR_STORE=pgvector .venv/bin/python -m scripts.ingest
   live embedding run differentiates the variants.
 - Retrieval-grounded answers / citation validation (Step 8): see
   [`grounded-answers.md`](grounded-answers.md).
-
-## Out of scope
-
-- Bounded concurrent ingestion jobs (Step 9) — see `bounded-ingestion.md`
+- Bounded concurrent ingestion (Step 9): see
+  [`bounded-ingestion.md`](bounded-ingestion.md).

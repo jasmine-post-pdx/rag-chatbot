@@ -1,9 +1,9 @@
 # Architecture
 
-This page separates the system that runs today from the RAG architecture the
-project is building toward. The current API, SQLite job store, document tools,
-ingestion, retrieval-only search, and retrieval-grounded generation (Step 8)
-are working.
+This page describes the system that runs today. The HTTP API, SQLite job store,
+document tools, bounded ingestion (Step 9), retrieval-only search, and
+retrieval-grounded generation (Step 8) are working. A durable pending/completed
+question worker is not implemented.
 
 ## Current implementation
 
@@ -49,10 +49,11 @@ client
 | `app/tools/` | Allow-listed read-only document tools, safe executor, and bounded tool loop. |
 
 The FastAPI application lifespan creates the SQLite job store, embedding client,
-and vector store; seeds `data/raw` markdown when present; and when OpenAI
-generation is configured with an API key also owns a shared async OpenAI SDK
-client. The same vector store backs `POST /v1/search` and the grounded OpenAI
-question path. Blocking store I/O is offloaded with `asyncio.to_thread`. Default
+and vector store; awaits bounded async seeding of `data/raw` when present;
+closes embedding and generation clients on shutdown; and when OpenAI generation
+is configured with an API key also owns a shared async OpenAI SDK client. The
+same vector store backs `POST /v1/search` and the grounded OpenAI question path.
+Blocking store I/O is offloaded with `asyncio.to_thread`. Default
 embeddings use a deterministic fake provider so local runs need no torch; set
 `EMBEDDING_PROVIDER=local` and install `.[embeddings]` for sentence-transformers.
 Default `VECTOR_STORE=memory`; set `pgvector` and start Compose profile
@@ -73,16 +74,18 @@ it is not required on every live request.
 | `tests/integration/` | HTTP API (including search and grounded questions), OpenAPI contracts, lifespan, request logging, generation wiring, opt-in OpenAI smoke and pgvector tests. |
 | `tests/evals/` | Representative retrieval queries with automated source-id checks against the fake embedder; chunking experiment checks. |
 
-## Future RAG plan
+## Current pipeline (Phase One)
 
 ```text
-documents -> bounded ingest/chunking -> vector store   (done in Step 6–7, 9)
-client -> API -> retrieve -> budget -> grounded generate -> answer   (done in Step 8)
+documents -> bounded ingest/chunking -> vector store   (Steps 6–7, 9)
+client -> API -> retrieve -> budget -> grounded generate -> answer   (Step 8)
 ```
 
 - CLI ingest (`python -m scripts.ingest`) is a separate process from the API, so
   long jobs stay isolated from question latency. Lifespan seeding uses the same
   bounded async pipeline with `INGESTION_CONCURRENCY` (1–10).
+- Still open: durable question jobs across disconnects/restarts when latency
+  requires a real pending/completed worker (see [limitations.md](limitations.md)).
 
 ## Decisions
 
